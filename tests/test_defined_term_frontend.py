@@ -1,0 +1,103 @@
+import re
+import unittest
+
+from tests._helpers import (
+    ensure_entity,
+    form_body_for,
+    frontend_get,
+    frontend_post_form,
+    get_stack,
+    reset_seed_cache,
+)
+
+ENTITY = "DefinedTerm"
+BASE = "/defined-terms"
+
+
+class DefinedTermFrontendTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.stack = get_stack()
+
+    def setUp(self):
+        reset_seed_cache()
+
+    def test_get_list_renders_semantic_page(self):
+        ensure_entity(self.stack, ENTITY)
+        r = frontend_get(self.stack, BASE)
+        self.assertEqual(r["status"], 200)
+        self.assertRegex(r["body"], r"<table\b")
+        self.assertRegex(r["body"], r"<caption>")
+        self.assertIn(ENTITY, r["body"])
+
+    def test_get_new_renders_a_form(self):
+        r = frontend_get(self.stack, BASE + "/new")
+        self.assertEqual(r["status"], 200)
+        self.assertRegex(r["body"], r'<form[^>]+method="POST"')
+
+    def test_post_new_with_valid_form_redirects_to_detail(self):
+        body = form_body_for(self.stack, ENTITY)
+        r = frontend_post_form(self.stack, BASE + "/new", body)
+        self.assertEqual(r["status"], 303)
+        loc = r["headers"].get("location", "")
+        self.assertTrue(loc.startswith(BASE + "/"), f"expected redirect to {BASE}/<id>, got {loc}")
+
+    def test_post_new_with_empty_form_returns_400_or_303(self):
+        r = frontend_post_form(self.stack, BASE + "/new", "")
+        if r["status"] == 303:
+            return
+        self.assertEqual(r["status"], 400)
+        self.assertRegex(r["body"], r'role="alert"')
+
+    def test_get_detail_returns_200_with_article_markup(self):
+        item_id = ensure_entity(self.stack, ENTITY)
+        r = frontend_get(self.stack, BASE + "/" + item_id)
+        self.assertEqual(r["status"], 200)
+        self.assertRegex(r["body"], r"<article\b")
+        self.assertRegex(r["body"], r"<dl>")
+        self.assertIn(item_id, r["body"])
+
+    def test_get_edit_renders_pre_filled_form(self):
+        item_id = ensure_entity(self.stack, ENTITY)
+        r = frontend_get(self.stack, BASE + "/" + item_id + "/edit")
+        self.assertEqual(r["status"], 200)
+        self.assertRegex(r["body"], r'<form[^>]+method="POST"')
+
+    def test_post_edit_redirects_back_to_detail(self):
+        item_id = ensure_entity(self.stack, ENTITY)
+        body = form_body_for(self.stack, ENTITY)
+        r = frontend_post_form(self.stack, BASE + "/" + item_id + "/edit", body)
+        self.assertEqual(r["status"], 303)
+        self.assertEqual(r["headers"].get("location"), BASE + "/" + item_id)
+
+    def test_get_delete_renders_confirmation_form(self):
+        item_id = ensure_entity(self.stack, ENTITY)
+        r = frontend_get(self.stack, BASE + "/" + item_id + "/delete")
+        self.assertEqual(r["status"], 200)
+        self.assertRegex(r["body"], r'<form[^>]+method="POST"')
+        self.assertIn("Confirm Delete", r["body"])
+
+    def test_post_delete_redirects_to_list(self):
+        item_id = ensure_entity(self.stack, ENTITY)
+        r = frontend_post_form(self.stack, BASE + "/" + item_id + "/delete", "")
+        self.assertEqual(r["status"], 303)
+        self.assertEqual(r["headers"].get("location"), BASE)
+
+    def test_get_detail_with_non_uuid_id_returns_400_with_alert(self):
+        r = frontend_get(self.stack, BASE + "/not-a-uuid")
+        self.assertEqual(r["status"], 400)
+        self.assertRegex(r["body"], r'role="alert"')
+
+    def test_get_detail_of_missing_id_renders_404_page(self):
+        r = frontend_get(self.stack, BASE + "/00000000-0000-0000-0000-000000000000")
+        self.assertEqual(r["status"], 404)
+        self.assertRegex(r["body"], r'role="alert"')
+
+    def test_navigation_includes_self_link_with_aria_current(self):
+        ensure_entity(self.stack, ENTITY)
+        r = frontend_get(self.stack, BASE)
+        self.assertRegex(r["body"], r'aria-current="page"')
+
+
+if __name__ == "__main__":
+    unittest.main()

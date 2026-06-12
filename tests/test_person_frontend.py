@@ -8,6 +8,7 @@ from tests._helpers import (
     frontend_post_form,
     get_stack,
     reset_seed_cache,
+    seed_with,
 )
 
 ENTITY = "Person"
@@ -97,6 +98,35 @@ class PersonFrontendTest(unittest.TestCase):
         ensure_entity(self.stack, ENTITY)
         r = frontend_get(self.stack, BASE)
         self.assertRegex(r["body"], r'aria-current="page"')
+
+    def test_list_view_paginates_with_previous_and_next_navigation(self):
+        seed_with(self.stack, ENTITY, {})
+        seed_with(self.stack, ENTITY, {})
+        seed_with(self.stack, ENTITY, {})
+        first = frontend_get(self.stack, BASE + "?limit=2&offset=0")
+        self.assertEqual(first["status"], 200)
+        self.assertIn('rel="next"', first["body"])
+        self.assertIn("offset=2", first["body"])
+        self.assertNotIn('rel="prev"', first["body"])
+        second = frontend_get(self.stack, BASE + "?limit=2&offset=2")
+        self.assertEqual(second["status"], 200)
+        self.assertIn('rel="prev"', second["body"])
+
+    def test_stored_dangerous_urls_render_as_inert_text_never_as_links(self):
+        js_id = seed_with(self.stack, ENTITY, {"url": "javascript:alert(1)"})
+        js_html = frontend_get(self.stack, BASE + "/" + js_id)["body"]
+        self.assertIn("javascript:alert(1)", js_html)
+        self.assertNotIn('href="javascript:', js_html)
+
+        data_id = seed_with(self.stack, ENTITY, {"url": "data:text/html,x"})
+        data_html = frontend_get(self.stack, BASE + "/" + data_id)["body"]
+        self.assertIn("data:text/html,x", data_html)
+        self.assertNotIn('href="data:', data_html)
+
+    def test_stored_http_url_renders_as_a_clickable_link(self):
+        item_id = seed_with(self.stack, ENTITY, {"url": "https://example.com/profile"})
+        html = frontend_get(self.stack, BASE + "/" + item_id)["body"]
+        self.assertIn('href="https://example.com/profile"', html)
 
 
 if __name__ == "__main__":

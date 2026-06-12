@@ -150,6 +150,23 @@ def reset_seed_cache():
     _seeded.clear()
 
 
+# Seed one fresh entity with chosen field overrides, bypassing the seed cache.
+# Used to plant a hostile field value (e.g. a "javascript:" URL) and check how
+# the frontend renders it back.
+def seed_with(stack, entity, overrides):
+    sample = _resolve_refs(stack, SAMPLES[entity])
+    sample.update(overrides)
+    url = stack.api_base_url + "/" + PLURALS[entity]
+    data = json.dumps(sample, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"seed_with({entity}) failed: {e.code} {e.read().decode()}")
+    return body["id"]
+
+
 def _resolve_refs(stack, sample):
     resolved = {}
     for key, value in sample.items():

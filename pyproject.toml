@@ -1,6 +1,6 @@
 [project]
 name = "cms-frontend-python-ssr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Server-rendered schema.org-aligned CMS frontend on Python — no runtime dependencies."
 readme = "README.md"
 license = { text = "MIT" }

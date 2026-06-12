@@ -1,4 +1,4 @@
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 from app import api_client
 from app.views import layout as layout_mod
@@ -60,6 +60,23 @@ def render(opts):
         body_rows = f'<tr><td colspan="{cols}"><em>No items.</em></td></tr>'
     else:
         body_rows = "".join(rows)
+    limit = _page_int(parsed.get("limit", ["20"])[0], 20, minimum=1)
+    offset = _page_int(parsed.get("offset", ["0"])[0], 0, minimum=0)
+
+    def page_href(next_offset):
+        params = {k: list(v) for k, v in parsed.items()}
+        params["offset"] = [str(next_offset)]
+        return f"{BASE}?{urlencode(params, doseq=True)}"
+
+    prev_link = ""
+    if offset > 0:
+        prev_link = f'<a href="{escape_html(page_href(max(0, offset - limit)))}" rel="prev">Previous</a>'
+    next_link = ""
+    if offset + limit < r["body"]["total"]:
+        next_link = f'<a href="{escape_html(page_href(offset + limit))}" rel="next">Next</a>'
+    pagination = ""
+    if prev_link or next_link:
+        pagination = f'<nav aria-label="Pagination">{prev_link}{next_link}</nav>'
     return {
         "status": 200,
         "html": layout(
@@ -72,7 +89,16 @@ def render(opts):
                 f'<caption>{escape_html(ENTITY)} list</caption>\n'
                 f'<thead><tr>{headers}</tr></thead>\n'
                 f'<tbody>{body_rows}</tbody>\n'
-                f'</table>'
+                f'</table>\n'
+                f'{pagination}'
             ),
         ),
     }
+
+
+def _page_int(raw, default, minimum):
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return value if value >= minimum else minimum

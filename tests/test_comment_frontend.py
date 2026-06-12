@@ -8,6 +8,7 @@ from tests._helpers import (
     frontend_post_form,
     get_stack,
     reset_seed_cache,
+    seed_with,
 )
 
 ENTITY = "Comment"
@@ -97,6 +98,19 @@ class CommentFrontendTest(unittest.TestCase):
         ensure_entity(self.stack, ENTITY)
         r = frontend_get(self.stack, BASE)
         self.assertRegex(r["body"], r'aria-current="page"')
+
+    def test_list_view_paginates_with_previous_and_next_navigation(self):
+        seed_with(self.stack, ENTITY, {})
+        seed_with(self.stack, ENTITY, {})
+        seed_with(self.stack, ENTITY, {})
+        first = frontend_get(self.stack, BASE + "?limit=2&offset=0")
+        self.assertEqual(first["status"], 200)
+        self.assertIn('rel="next"', first["body"])
+        self.assertIn("offset=2", first["body"])
+        self.assertNotIn('rel="prev"', first["body"])
+        second = frontend_get(self.stack, BASE + "?limit=2&offset=2")
+        self.assertEqual(second["status"], 200)
+        self.assertIn('rel="prev"', second["body"])
 
 
 if __name__ == "__main__":

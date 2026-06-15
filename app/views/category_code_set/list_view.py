@@ -1,7 +1,6 @@
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from app import api_client
-from app.views import layout as layout_mod
 from app.views.layout import escape_html, layout, format_value, display_name
 
 ENTITY = "CategoryCodeSet"
@@ -30,7 +29,7 @@ def render(opts):
                 body=f'<p role="alert">Failed to load: {escape_html(msg)}</p>',
             ),
         }
-    headers = "".join(f'<th scope="col">{escape_html(h)}</th>' for h in ["Name", "Created"] + EXTRA_COLS + ["Actions"])
+    headers = "".join(f'<th scope="col">{escape_html(h)}</th>' for h in ["Name", "Created"] + EXTRA_COLS)
     prop_by_name = {p["name"]: p for p in PROPERTIES}
     rows = []
     for item in r["body"]["items"]:
@@ -43,11 +42,10 @@ def render(opts):
             f'<td><a href="{BASE}/{escape_html(item["id"])}">{escape_html(display_name(item, ENTITY))}</a></td>\n'
             f'<td><time datetime="{escape_html(item.get("dateCreated", ""))}">{escape_html(item.get("dateCreated", ""))}</time></td>\n'
             f'{extras}\n'
-            f'<td><a href="{BASE}/{escape_html(item["id"])}/edit">Edit</a> · <a href="{BASE}/{escape_html(item["id"])}/delete">Delete</a></td>\n'
             f'</tr>'
         )
     if not rows:
-        cols = 3 + len(EXTRA_COLS)
+        cols = 2 + len(EXTRA_COLS)
         body_rows = f'<tr><td colspan="{cols}"><em>No items.</em></td></tr>'
     else:
         body_rows = "".join(rows)
@@ -74,7 +72,6 @@ def render(opts):
             title=ENTITY + "s",
             current_entity=ENTITY,
             body=(
-                f'<p><a href="{BASE}/new">New {escape_html(ENTITY)}</a></p>\n'
                 f'<p>Showing {len(r["body"]["items"])} of {r["body"]["total"]}.</p>\n'
                 f'<table>\n'
                 f'<caption>{escape_html(ENTITY)} list</caption>\n'

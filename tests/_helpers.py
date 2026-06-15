@@ -9,7 +9,6 @@ import sys
 import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -201,30 +200,6 @@ def ensure_entity(stack, entity):
     return body["id"]
 
 
-def _encode_one(v):
-    if v is None:
-        return ""
-    if isinstance(v, dict):
-        if v.get("@type") == "Language":
-            return str(v.get("alternateName", ""))
-        return json.dumps(v, ensure_ascii=False)
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    return str(v)
-
-
-def form_body_for(stack, entity):
-    sample = _resolve_refs(stack, SAMPLES[entity])
-    pairs = []
-    for key, value in sample.items():
-        if isinstance(value, list):
-            for vv in value:
-                pairs.append((key, _encode_one(vv)))
-        else:
-            pairs.append((key, _encode_one(value)))
-    return urllib.parse.urlencode(pairs)
-
-
 def http_request(method, url, body=None, headers=None):
     final_headers = headers.copy() if headers else {}
     data = body.encode("utf-8") if isinstance(body, str) else body
@@ -254,7 +229,3 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def frontend_get(stack, path):
     return http_request("GET", stack.frontend_base_url + path)
-
-
-def frontend_post_form(stack, path, body):
-    return http_request("POST", stack.frontend_base_url + path, body=body, headers={"Content-Type": "application/x-www-form-urlencoded"})

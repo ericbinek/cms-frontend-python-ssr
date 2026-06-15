@@ -36,11 +36,7 @@ def render(opts):
     body = (
         f'<article>\n'
         f'<dl>{rows}{meta}</dl>\n'
-        f'<p>\n'
-        f'<a href="{BASE}/{escape_html(item["id"])}/edit">Edit</a> ·\n'
-        f'<a href="{BASE}/{escape_html(item["id"])}/delete">Delete</a> ·\n'
-        f'<a href="{BASE}">Back to list</a>\n'
-        f'</p>\n'
+        f'<p><a href="{BASE}">Back to list</a></p>\n'
         f'</article>'
     )
     return {"status": 200, "html": layout(title=display_name(item, ENTITY), current_entity=ENTITY, body=body)}

@@ -28,16 +28,9 @@ def plural_of(entity):
     return PLURALS[entity]
 
 
-def _request(method, path, body=None, headers=None):
+def _request(method, path):
     url = _base_url() + path
-    data = None
-    final_headers = {"Accept": "application/json"}
-    if body is not None:
-        data = json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        final_headers["Content-Type"] = "application/json"
-    if headers:
-        final_headers.update(headers)
-    req = urllib.request.Request(url, data=data, method=method, headers=final_headers)
+    req = urllib.request.Request(url, method=method, headers={"Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
             raw = r.read()
@@ -58,15 +51,3 @@ def list(entity, query=None):
 
 def get(entity, id):
     return _request("GET", "/" + plural_of(entity) + "/" + urllib.parse.quote(id, safe=""))
-
-
-def create(entity, payload):
-    return _request("POST", "/" + plural_of(entity), payload)
-
-
-def update(entity, id, payload):
-    return _request("PUT", "/" + plural_of(entity) + "/" + urllib.parse.quote(id, safe=""), payload)
-
-
-def remove(entity, id):
-    return _request("DELETE", "/" + plural_of(entity) + "/" + urllib.parse.quote(id, safe=""))

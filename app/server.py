@@ -12,10 +12,16 @@ from app.views.blog_posting.list_view import render as blog_posting_list
 from app.views.blog_posting.detail_view import render as blog_posting_detail
 from app.views.person.list_view import render as person_list
 from app.views.person.detail_view import render as person_detail
+from app.views.organization.list_view import render as organization_list
+from app.views.organization.detail_view import render as organization_detail
 from app.views.web_page.list_view import render as web_page_list
 from app.views.web_page.detail_view import render as web_page_detail
 from app.views.image_object.list_view import render as image_object_list
 from app.views.image_object.detail_view import render as image_object_detail
+from app.views.video_object.list_view import render as video_object_list
+from app.views.video_object.detail_view import render as video_object_detail
+from app.views.audio_object.list_view import render as audio_object_list
+from app.views.audio_object.detail_view import render as audio_object_detail
 from app.views.category_code.list_view import render as category_code_list
 from app.views.category_code.detail_view import render as category_code_detail
 from app.views.category_code_set.list_view import render as category_code_set_list
@@ -28,6 +34,8 @@ from app.views.comment.list_view import render as comment_list
 from app.views.comment.detail_view import render as comment_detail
 from app.views.web_site.list_view import render as web_site_list
 from app.views.web_site.detail_view import render as web_site_detail
+from app.views.site_navigation_element.list_view import render as site_navigation_element_list
+from app.views.site_navigation_element.detail_view import render as site_navigation_element_detail
 
 UUID_PATTERN = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.IGNORECASE)
 PUBLIC_DIR = Path(__file__).resolve().parent.parent / "public"
@@ -35,14 +43,18 @@ PUBLIC_DIR = Path(__file__).resolve().parent.parent / "public"
 ENTITY_ROUTES = [
     {"entity": "BlogPosting", "plural": "blog-postings", "list": blog_posting_list, "detail": blog_posting_detail},
     {"entity": "Person", "plural": "persons", "list": person_list, "detail": person_detail},
+    {"entity": "Organization", "plural": "organizations", "list": organization_list, "detail": organization_detail},
     {"entity": "WebPage", "plural": "web-pages", "list": web_page_list, "detail": web_page_detail},
     {"entity": "ImageObject", "plural": "image-objects", "list": image_object_list, "detail": image_object_detail},
+    {"entity": "VideoObject", "plural": "video-objects", "list": video_object_list, "detail": video_object_detail},
+    {"entity": "AudioObject", "plural": "audio-objects", "list": audio_object_list, "detail": audio_object_detail},
     {"entity": "CategoryCode", "plural": "category-codes", "list": category_code_list, "detail": category_code_detail},
     {"entity": "CategoryCodeSet", "plural": "category-code-sets", "list": category_code_set_list, "detail": category_code_set_detail},
     {"entity": "DefinedTerm", "plural": "defined-terms", "list": defined_term_list, "detail": defined_term_detail},
     {"entity": "DefinedTermSet", "plural": "defined-term-sets", "list": defined_term_set_list, "detail": defined_term_set_detail},
     {"entity": "Comment", "plural": "comments", "list": comment_list, "detail": comment_detail},
     {"entity": "WebSite", "plural": "web-sites", "list": web_site_list, "detail": web_site_detail},
+    {"entity": "SiteNavigationElement", "plural": "site-navigation-elements", "list": site_navigation_element_list, "detail": site_navigation_element_detail},
 ]
 
 STATIC_TYPES = {

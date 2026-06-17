@@ -1,0 +1,44 @@
+from app import api_client
+from app.views.layout import escape_html, layout, format_value, display_name, error_page
+
+ENTITY = "Organization"
+BASE = "/organizations"
+PROPERTIES = [
+    {"name": "name", "kind": "InlineScalar", "use": "Text", "cardinality": "one", "required": True},
+    {"name": "legalName", "kind": "InlineScalar", "use": "Text", "cardinality": "one", "required": False},
+    {"name": "description", "kind": "InlineScalar", "use": "Text", "cardinality": "one", "required": False},
+    {"name": "url", "kind": "InlineScalar", "use": "URL", "cardinality": "one", "required": False},
+    {"name": "email", "kind": "InlineScalar", "use": "Text", "cardinality": "one", "required": False},
+    {"name": "telephone", "kind": "InlineScalar", "use": "Text", "cardinality": "one", "required": False},
+    {"name": "logo", "kind": "Ref", "targets": ["ImageObject"], "cardinality": "one", "required": False},
+    {"name": "foundingDate", "kind": "InlineScalar", "use": "Date", "cardinality": "one", "required": False},
+    {"name": "sameAs", "kind": "InlineScalar", "use": "URL", "cardinality": "many", "required": False},
+    {"name": "parentOrganization", "kind": "Ref", "targets": ["Organization"], "cardinality": "one", "required": False},
+]
+
+
+def render(opts):
+    item_id = opts["id"]
+    r = api_client.get(ENTITY, item_id)
+    if r["status"] == 404:
+        return error_page(404, ENTITY + " not found.")
+    if r["status"] != 200:
+        msg = (r["body"] or {}).get("message", "Failed to load.") if isinstance(r["body"], dict) else "Failed to load."
+        return error_page(r["status"], msg)
+    item = r["body"]
+    rows = "".join(
+        f'<dt>{escape_html(p["name"])}</dt><dd>{format_value(item.get(p["name"]), p)}</dd>'
+        for p in PROPERTIES
+    )
+    meta = (
+        f'<dt>id</dt><dd><code>{escape_html(item["id"])}</code></dd>'
+        f'<dt>dateCreated</dt><dd><time datetime="{escape_html(item.get("dateCreated", ""))}">{escape_html(item.get("dateCreated", ""))}</time></dd>'
+        f'<dt>dateModified</dt><dd><time datetime="{escape_html(item.get("dateModified", ""))}">{escape_html(item.get("dateModified", ""))}</time></dd>'
+    )
+    body = (
+        f'<article>\n'
+        f'<dl>{rows}{meta}</dl>\n'
+        f'<p><a href="{BASE}">Back to list</a></p>\n'
+        f'</article>'
+    )
+    return {"status": 200, "html": layout(title=display_name(item, ENTITY), current_entity=ENTITY, body=body)}
